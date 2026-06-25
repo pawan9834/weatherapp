@@ -1,18 +1,15 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Skeleton from '../common/Skeleton';
+import { getWeatherIcon } from '../../utils/weatherUtils';
 
 interface Props {
-  data?: Array<{
-    day: string;
-    icon: React.ReactNode;
-    high: string;
-    low: string;
-  }>;
+  forecastData?: any[];
+  tempUnit: 'C' | 'F';
 }
 
-const SixDayForecastCard = ({ data }: Props) => {
-  if (!data) {
+const SixDayForecastCard = ({ forecastData, tempUnit }: Props) => {
+  if (!forecastData) {
     return (
       <View style={styles.card}>
         <Text style={styles.cardTitleUppercase}>6-DAY FORECAST</Text>
@@ -34,14 +31,23 @@ const SixDayForecastCard = ({ data }: Props) => {
     <View style={styles.card}>
       <Text style={styles.cardTitleUppercase}>6-DAY FORECAST</Text>
       <View style={styles.forecastRowContainer}>
-        {data.map((item, index) => (
-          <View key={index} style={styles.forecastDayCol}>
-            <Text style={styles.forecastDayName}>{item.day}</Text>
-            <View style={styles.forecastIconContainer}>{item.icon}</View>
-            <Text style={styles.forecastTempHigh}>{item.high}</Text>
-            <Text style={styles.forecastTempLow}>{item.low}</Text>
-          </View>
-        ))}
+        {forecastData.map((d, index) => {
+          const dateObj = new Date(d.date_epoch * 1000);
+          const dayStr = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+          const icon = getWeatherIcon(d.day.condition.text, '#FFFFFF', 24);
+          
+          const maxTemp = tempUnit === 'C' ? d.day.maxtemp_c : d.day.maxtemp_f;
+          const minTemp = tempUnit === 'C' ? d.day.mintemp_c : d.day.mintemp_f;
+
+          return (
+            <View key={index} style={styles.forecastDayCol}>
+              <Text style={styles.forecastDayText}>{dayStr}</Text>
+              <View style={styles.forecastIcon}>{icon}</View>
+              <Text style={styles.forecastHigh}>{`${Math.round(maxTemp)}°`}</Text>
+              <Text style={styles.forecastLow}>{`${Math.round(minTemp)}°`}</Text>
+            </View>
+          );
+        })}
       </View>
     </View>
   );
@@ -56,12 +62,11 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   cardTitleUppercase: {
-    fontSize: 15,
+    fontSize: 13,
     fontWeight: '700',
-    color: '#FFFFFF',
+    color: '#94A3B8',
+    letterSpacing: 1,
     marginBottom: 20,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
   },
   forecastRowContainer: {
     flexDirection: 'row',
@@ -70,28 +75,25 @@ const styles = StyleSheet.create({
   forecastDayCol: {
     alignItems: 'center',
   },
-  forecastDayName: {
+  forecastDayText: {
     fontSize: 14,
     color: '#FFFFFF',
     fontWeight: '600',
-    marginBottom: 10,
+    marginBottom: 8,
   },
-  forecastIconContainer: {
-    marginBottom: 10,
-    height: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
+  forecastIcon: {
+    marginBottom: 8,
   },
-  forecastTempHigh: {
+  forecastHigh: {
     fontSize: 15,
-    color: '#D1D5DB',
+    fontWeight: '700',
+    color: '#FFFFFF',
+    marginBottom: 4,
+  },
+  forecastLow: {
+    fontSize: 14,
     fontWeight: '500',
-    marginBottom: 6,
-  },
-  forecastTempLow: {
-    fontSize: 15,
     color: '#94A3B8',
-    fontWeight: '500',
   },
 });
 

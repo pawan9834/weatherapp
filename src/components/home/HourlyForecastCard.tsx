@@ -1,18 +1,26 @@
 import React from 'react';
 import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import Skeleton from '../common/Skeleton';
+import { getWeatherIcon } from '../../utils/weatherUtils';
 
 interface Props {
-  data?: Array<{
-    time: string;
-    icon: React.ReactNode;
-    temp: string;
-    humidity: string;
-  }>;
+  hourlyData?: any[];
+  tempUnit: 'C' | 'F';
+  timeFormat: '24h' | '12h';
 }
 
-const HourlyForecastCard = ({ data }: Props) => {
-  if (!data) {
+const formatTime = (timeStr: string, format: '24h' | '12h') => {
+  if (format === '24h') return timeStr;
+  const [hour, minute] = timeStr.split(':');
+  let h = parseInt(hour, 10);
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12;
+  h = h ? h : 12; // the hour '0' should be '12'
+  return `${h}:${minute} ${ampm}`;
+};
+
+const HourlyForecastCard = ({ hourlyData, tempUnit, timeFormat }: Props) => {
+  if (!hourlyData) {
     return (
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Hourly forecast</Text>
@@ -32,38 +40,35 @@ const HourlyForecastCard = ({ data }: Props) => {
     );
   }
 
+  // Filter out past hours
   const currentHour = new Date().getHours();
-  const filteredData = data.filter((item) => {
-    const itemHour = parseInt(item.time.split(':')[0], 10);
+  const filteredData = hourlyData.filter((item) => {
+    const timePart = item.time.split(" ")[1];
+    const itemHour = parseInt(timePart.split(':')[0], 10);
     return itemHour >= currentHour;
   });
-
-  const formatAMPM = (timeStr: string) => {
-    let hour = parseInt(timeStr.split(':')[0], 10);
-    const ampm = hour >= 12 ? 'PM' : 'AM';
-    hour = hour % 12;
-    hour = hour ? hour : 12;
-    return `${hour} ${ampm}`;
-  };
 
   return (
     <View style={styles.card}>
       <Text style={styles.cardTitle}>Hourly forecast</Text>
-      <Text style={[styles.conditionSubText, { marginBottom: 20 }]}>Updated now</Text>
-      
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.hourlyScroll}>
-        {filteredData.map((item, index) => (
-          <View key={index} style={styles.hourlyItem}>
-            <Text style={styles.hourlyTime}>
-              {index === 0 ? "Now" : formatAMPM(item.time)}
-            </Text>
-            <View style={styles.forecastIconContainer}>{item.icon}</View>
-            <Text style={styles.hourlyTemp}>{item.temp}</Text>
-            <Text style={styles.hourlyHumidity}>{item.humidity}</Text>
-          </View>
-        ))}
+        {filteredData.map((h, index) => {
+          const timePart = h.time.split(" ")[1];
+          const displayTime = index === 0 ? "Now" : formatTime(timePart, timeFormat);
+          const icon = getWeatherIcon(h.condition.text, '#FFFFFF', 24);
+          const tempVal = tempUnit === 'C' ? h.temp_c : h.temp_f;
+          
+          return (
+            <View key={index} style={styles.hourlyItem}>
+              <Text style={styles.hourlyTime}>{displayTime}</Text>
+              <View style={styles.hourlyIcon}>{icon}</View>
+              <Text style={styles.hourlyTemp}>{`${Math.round(tempVal)}°`}</Text>
+              <Text style={styles.hourlyHumidity}>{`${h.humidity}%`}</Text>
+            </View>
+          );
+        })}
       </ScrollView>
-
+      
       <View style={styles.moreButton}>
         <Text style={styles.moreButtonText}>More weather details</Text>
       </View>
@@ -83,7 +88,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     color: '#FFFFFF',
-    marginBottom: 5,
+    marginBottom: 20,
   },
   conditionSubText: {
     fontSize: 14,
@@ -91,43 +96,37 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   hourlyScroll: {
-    marginBottom: 20,
-    marginHorizontal: -10,
+    flexDirection: 'row',
   },
   hourlyItem: {
     alignItems: 'center',
-    marginHorizontal: 10,
-    minWidth: 45,
+    marginRight: 24,
   },
   hourlyTime: {
     fontSize: 14,
-    color: '#FFFFFF',
-    fontWeight: '600',
-    marginBottom: 10,
+    color: '#94A3B8',
+    marginBottom: 8,
   },
-  forecastIconContainer: {
-    marginBottom: 10,
-    height: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
+  hourlyIcon: {
+    marginBottom: 8,
   },
   hourlyTemp: {
-    fontSize: 15,
-    color: '#D1D5DB',
-    fontWeight: '500',
-    marginBottom: 6,
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    marginBottom: 4,
   },
   hourlyHumidity: {
-    fontSize: 13,
-    color: '#94A3B8',
-    fontWeight: '500',
+    fontSize: 12,
+    color: '#4CAF50',
+    fontWeight: '600',
   },
   moreButton: {
     backgroundColor: '#9FBFF8',
     borderRadius: 20,
     paddingVertical: 14,
     alignItems: 'center',
-    marginTop: 10,
+    marginTop: 20,
   },
   moreButtonText: {
     color: '#16181C',

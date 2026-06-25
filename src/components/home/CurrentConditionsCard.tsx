@@ -28,18 +28,24 @@ const ConditionItem = ({ icon, title, value, valueColor = '#FFFFFF', isLoading =
 );
 
 interface Props {
-  data?: {
-    aqi: { value: string; color: string };
-    uvIndex: { value: string; color: string };
-    precipitation: string;
-    humidity: string;
-    wind: string;
-    pressure: string;
-  };
+  currentData?: any;
+  speedUnit: 'km/h' | 'mph';
 }
 
-const CurrentConditionsCard = ({ data }: Props) => {
-  if (!data) {
+const getAqiDetails = (index: number) => {
+  switch (index) {
+    case 1: return { value: "Good", color: "#4CAF50" };
+    case 2: return { value: "Moderate", color: "#FF9800" };
+    case 3: return { value: "Unhealthy (SG)", color: "#FF5722" };
+    case 4: return { value: "Unhealthy", color: "#F44336" };
+    case 5: return { value: "Very Unhealthy", color: "#9C27B0" };
+    case 6: return { value: "Hazardous", color: "#880E4F" };
+    default: return { value: "Unknown", color: "#94A3B8" };
+  }
+};
+
+const CurrentConditionsCard = ({ currentData, speedUnit }: Props) => {
+  if (!currentData) {
     return (
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Current conditions</Text>
@@ -55,16 +61,28 @@ const CurrentConditionsCard = ({ data }: Props) => {
     );
   }
 
+  const aqiIndex = currentData.air_quality ? currentData.air_quality['us-epa-index'] : 1;
+  const aqi = getAqiDetails(aqiIndex);
+  const uvValue = String(currentData.uv);
+  const uvColor = currentData.uv > 5 ? "#F87171" : "#4CAF50";
+  const precip = `${currentData.precip_mm} mm`;
+  const humidity = `${currentData.humidity}%`;
+  
+  const windValue = speedUnit === 'km/h' ? currentData.wind_kph : currentData.wind_mph;
+  const wind = `${currentData.wind_dir} ${windValue} ${speedUnit}`;
+  
+  const pressure = `${currentData.pressure_mb} mb`;
+
   return (
     <View style={styles.card}>
       <Text style={styles.cardTitle}>Current conditions</Text>
       <View style={styles.gridContainer}>
-        <ConditionItem icon={<Leaf color="#FFFFFF" size={20} />} title="AQI" value={data.aqi.value} valueColor={data.aqi.color} />
-        <ConditionItem icon={<Sun color="#FFFFFF" size={20} />} title="UV index" value={data.uvIndex.value} valueColor={data.uvIndex.color} />
-        <ConditionItem icon={<Droplets color="#FFFFFF" size={20} />} title="Precipitation" value={data.precipitation} />
-        <ConditionItem icon={<Droplet color="#FFFFFF" size={20} />} title="Humidity" value={data.humidity} />
-        <ConditionItem icon={<Wind color="#FFFFFF" size={20} />} title="Wind" value={data.wind} />
-        <ConditionItem icon={<Gauge color="#FFFFFF" size={20} />} title="Pressure" value={data.pressure} />
+        <ConditionItem icon={<Leaf color="#FFFFFF" size={20} />} title="AQI" value={aqi.value} valueColor={aqi.color} />
+        <ConditionItem icon={<Sun color="#FFFFFF" size={20} />} title="UV index" value={uvValue} valueColor={uvColor} />
+        <ConditionItem icon={<Droplets color="#FFFFFF" size={20} />} title="Precipitation" value={precip} />
+        <ConditionItem icon={<Droplet color="#FFFFFF" size={20} />} title="Humidity" value={humidity} />
+        <ConditionItem icon={<Wind color="#FFFFFF" size={20} />} title="Wind" value={wind} />
+        <ConditionItem icon={<Gauge color="#FFFFFF" size={20} />} title="Pressure" value={pressure} />
       </View>
     </View>
   );
